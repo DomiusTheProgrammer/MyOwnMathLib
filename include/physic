@@ -1,0 +1,66 @@
+#pragma once
+#include <print>
+
+namespace physic::cinematic {
+inline static double calculateVelocity(double v, double s, double t) {
+  return s + v * t;
+}
+inline static double calculateDistance(double t, double v) { return v * t; }
+inline static double calculateTime(double s, double v) { return s / v; }
+inline static double calculateAcceleration(double a, double v, double t) {
+  return (v - a) / t;
+}
+inline static double calculateAverageVelocity(double s, double t) {
+  return s / t;
+}
+inline static double calculateFinalVelocity(double v, double a, double t) {
+  return v + a * t;
+}
+inline static double calculateLinearAccerleratedMotionByPosition(double s,
+                                                                 double v,
+                                                                 double t,
+                                                                 double a) {
+  return (a / 2) * (t * t) + v * t + s;
+}
+inline static double
+calculateLinearAcceleratedMotionByVelocity(double v, double t, double a) {
+  return a * t + v;
+}
+} // namespace physic::cinematic
+
+namespace physic::force {
+inline static double calculateMassForce(double m, double g) { return m * g; }
+inline static double calculateFrictionalForce(double F, double phi) {
+  return F * phi;
+}
+inline static double calculateNormalForce(double m, double g) { return m * g; }
+inline static double calculateNetForce(double F1, double F2) { return F1 - F2; }
+inline static double calculateGravitationalForce(double m, double g) {
+  return m * g;
+}
+inline static double calculateTensionForce(double T, double m, double g) {
+  return T - m * g;
+}
+inline static double calculateCentripetalForce(double m, double v, double r) {
+  return m * (v * v) / r;
+}
+inline static double calculateForce(double m, double a) { return m * a; }
+inline static double calculateMass(double F, double a) { return F / a; }
+inline static double calculateSpringForce(double k, double x) { return k * x; }
+} // namespace physic::force
+
+namespace physic::electric {
+inline static double calculateElectricForce(double k, double q1, double q2,
+                                            double r) {
+  return k * q1 * q2 / (r * r);
+}
+inline static double calculateElectricField(double k, double q, double r) {
+  return k * q / (r * r);
+}
+inline static double calculateElectricPotential(double k, double q, double r) {
+  return k * q / r;
+}
+inline static double calculateElectricPotentialEnergy(double q, double V) {
+  return q * V;
+}
+} // namespace physic::electric

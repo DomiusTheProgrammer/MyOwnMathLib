@@ -1,0 +1,293 @@
+#pragma once
+
+#include <cstdint>
+#include <limits>
+#include <stdexcept>
+#include <vector>
+
+namespace math::detail {
+inline constexpr double pi = 3.14159265358979323846;
+
+inline double absolute(double value) { return value < 0 ? -value : value; }
+
+inline bool isFinite(double value) {
+  return value == value && value <= std::numeric_limits<double>::max() &&
+         value >= -std::numeric_limits<double>::max();
+}
+
+inline double reduceAngle(double angle) {
+  if (!isFinite(angle) || absolute(angle) > 1e15) {
+    throw std::invalid_argument("Angle is outside the supported range.");
+  }
+  const auto turns = static_cast<long long>(angle / (2 * pi));
+  angle -= static_cast<double>(turns) * 2 * pi;
+  if (angle > pi) {
+    angle -= 2 * pi;
+  } else if (angle < -pi) {
+    angle += 2 * pi;
+  }
+  return angle;
+}
+
+inline double sine(double angle) {
+  angle = reduceAngle(angle);
+  double term = angle;
+  double result = term;
+  for (int i = 1; i <= 20; ++i) {
+    term *= -(angle * angle) / ((2 * i) * (2 * i + 1));
+    result += term;
+  }
+  return result;
+}
+} // namespace math::detail
+
+namespace math::arithmetic {
+inline double add(double a, double b) { return a + b; }
+inline double subtract(double a, double b) { return a - b; }
+inline double multiply(double a, double b) { return a * b; }
+
+inline double divide(double a, double b) {
+  if (b == 0) {
+    throw std::invalid_argument("Cannot divide by zero.");
+  }
+  return a / b;
+}
+
+inline int modulo(int a, int b) {
+  if (b == 0) {
+    throw std::invalid_argument("Cannot take modulo by zero.");
+  }
+  if (a == std::numeric_limits<int>::min() && b == -1) {
+    return 0;
+  }
+  return a % b;
+}
+} // namespace math::arithmetic
+
+namespace math::power {
+inline double square(double value) { return value * value; }
+inline double cubic(double value) { return value * value * value; }
+
+inline double pow(double base, double exponent) {
+  if (!math::detail::isFinite(exponent) || exponent < -9.2233720368547758e18 ||
+      exponent >= 9.2233720368547758e18 ||
+      static_cast<double>(static_cast<long long>(exponent)) != exponent) {
+    throw std::invalid_argument("Exponent must be a whole number.");
+  }
+  const auto integerExponent = static_cast<long long>(exponent);
+  if (base == 0 && integerExponent < 0) {
+    throw std::invalid_argument("Zero cannot have a negative exponent.");
+  }
+
+  std::uint64_t remaining =
+      integerExponent < 0
+          ? static_cast<std::uint64_t>(-(integerExponent + 1)) + 1
+          : static_cast<std::uint64_t>(integerExponent);
+  double factor = base;
+  double result = 1;
+  while (remaining > 0) {
+    if (remaining % 2 == 1) {
+      result *= factor;
+    }
+    factor *= factor;
+    remaining /= 2;
+  }
+  return integerExponent < 0 ? 1 / result : result;
+}
+
+inline double squareRoot(double value) {
+  if (value < 0) {
+    throw std::invalid_argument(
+        "Cannot take the square root of a negative number.");
+  }
+  if (!math::detail::isFinite(value)) {
+    throw std::invalid_argument("Square root requires a finite number.");
+  }
+  if (value == 0) {
+    return 0;
+  }
+  double x = value < 1 ? 1 : value;
+  for (int n = 0; n < 2048; ++n) {
+    const double x1 = (x + value / x) / 2;
+    if (x1 == x ||
+        math::detail::absolute(x1 - x) <= 1e-15 * math::detail::absolute(x1)) {
+      return x1;
+    }
+    x = x1;
+  }
+  return x;
+}
+} // namespace math::power
+
+namespace math::number_theory {
+inline std::uint64_t factorial(double value) {
+  if (!math::detail::isFinite(value) || value < 0) {
+    throw std::invalid_argument("Factorial requires an integer input.");
+  }
+  if (value > 20) {
+    throw std::overflow_error("Factorial result is too large.");
+  }
+  if (value != static_cast<long long>(value)) {
+    throw std::invalid_argument("Factorial requires an integer input.");
+  }
+
+  std::uint64_t result = 1;
+  for (long long i = 2; i <= static_cast<long long>(value); ++i) {
+    result *= static_cast<std::uint64_t>(i);
+  }
+  return result;
+}
+
+inline long long greatestCommonDivisor(long long a, long long b) {
+  long long left = math::detail::absolute(a);
+  long long right = math::detail::absolute(b);
+  while (right != 0) {
+    const long long res = left % right;
+    left = right;
+    right = res;
+  }
+  return left;
+}
+
+inline long long leastCommonMultiple(long long a, long long b) {
+  if (a == 0 || b == 0) {
+    return 0;
+  }
+  const long long result = (a / greatestCommonDivisor(a, b)) * b;
+  return result < 0 ? -result : result;
+}
+} // namespace math::number_theory
+
+namespace math::conditions {
+inline bool isInteger(double value) {
+  if (!math::detail::isFinite(value)) {
+    return false;
+  }
+  if (value < -9.2233720368547758e18 || value >= 9.2233720368547758e18) {
+    return true;
+  }
+  return static_cast<double>(static_cast<long long>(value)) == value;
+}
+inline bool isPositive(double value) { return value > 0; }
+inline bool isNegative(double value) { return value < 0; }
+inline bool isZero(double value) { return value == 0; }
+} // namespace math::conditions
+
+namespace math::statistics {
+inline double average(double a, double b) { return (a + b) / 2.0; }
+
+inline double min(const std::vector<double> &values) {
+  if (values.empty()) {
+    throw std::invalid_argument("The input vector is empty.");
+  }
+  double result = values.front();
+  for (double value : values) {
+    if (value < result) {
+      result = value;
+    }
+  }
+  return result;
+}
+
+inline double max(const std::vector<double> &values) {
+  if (values.empty()) {
+    throw std::invalid_argument("The input vector is empty.");
+  }
+  double result = values.front();
+  for (double value : values) {
+    if (value > result) {
+      result = value;
+    }
+  }
+  return result;
+}
+} // namespace math::statistics
+
+namespace math::geometry {
+struct cube {
+  double sideLength;
+  double volume() const { return sideLength * sideLength * sideLength; }
+  double surfaceArea() const { return 6 * sideLength * sideLength; }
+  double totalEdgeLength() const { return 12 * sideLength; }
+};
+
+struct triangle {
+  double sideA, sideB, sideC;
+
+  double perimeter() const { return sideA + sideB + sideC; }
+  double area() const {
+    if (sideA <= 0 || sideB <= 0 || sideC <= 0 || sideA + sideB <= sideC ||
+        sideA + sideC <= sideB || sideB + sideC <= sideA) {
+      throw std::invalid_argument("The side lengths do not form a triangle.");
+    }
+    const double semiperimeter = perimeter() / 2;
+    return math::power::squareRoot(semiperimeter * (semiperimeter - sideA) *
+                                   (semiperimeter - sideB) *
+                                   (semiperimeter - sideC));
+  }
+};
+
+struct right_angled_triangle {
+  double base, height;
+  double area() const { return 0.5 * base * height; }
+  double perimeter() const {
+    return base + height +
+           math::power::squareRoot(base * base + height * height);
+  }
+};
+
+struct equilateral_triangle {
+  double sideLength;
+  double area() const {
+    return math::power::squareRoot(3.0) * sideLength * sideLength / 4.0;
+  }
+  double perimeter() const { return 3 * sideLength; }
+};
+
+struct circle {
+  double radius;
+  double area() const { return math::detail::pi * radius * radius; }
+  double circumference() const { return 2 * math::detail::pi * radius; }
+};
+} // namespace math::geometry
+
+namespace math::trigonometry {
+inline double sin(double angleRadians) {
+  return math::detail::sine(angleRadians);
+}
+inline double cos(double angleRadians) {
+  return math::detail::sine(math::detail::pi / 2 -
+                            math::detail::reduceAngle(angleRadians));
+}
+inline double tangent(double angleRadians) {
+  const double cosine = cos(angleRadians);
+  if (cosine == 0) {
+    throw std::invalid_argument("Tangent is undefined for this angle.");
+  }
+  return sin(angleRadians) / cosine;
+}
+
+inline double arcsin(double value) {
+  if (!math::detail::isFinite(value) || value < -1 || value > 1) {
+    throw std::invalid_argument("Arcsine input must be between -1 and 1.");
+  }
+  if (value == 1) {
+    return math::detail::pi / 2;
+  }
+  if (value == -1) {
+    return -math::detail::pi / 2;
+  }
+
+  double low = -math::detail::pi / 2;
+  double high = math::detail::pi / 2;
+  for (int i = 0; i < 64; ++i) {
+    const double middle = (low + high) / 2;
+    if (math::detail::sine(middle) < value) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return (low + high) / 2;
+}
+} // namespace math::trigonometry
