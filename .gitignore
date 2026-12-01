@@ -1,2 +1,5 @@
 # Folder
 /build
+# Files
+CMakeLists.txt
+.gitignore
