@@ -63,4 +63,10 @@ inline static double calculateElectricPotential(double k, double q, double r) {
 inline static double calculateElectricPotentialEnergy(double q, double V) {
   return q * V;
 }
+inline static double calculateElectricCurrent(double Q, double t) {
+  return Q / t;
+}
+inline static double calculateElectricResistance(double V, double I) {
+  return V / I;
+}
 } // namespace physic::electric
